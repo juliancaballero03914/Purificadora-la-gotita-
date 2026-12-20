@@ -99,6 +99,42 @@
     .metric-value { font-size: 1.3rem; font-weight: 800; margin-top: 4px; }
     .metric-sub { font-size: 0.82rem; color: var(--success); font-weight: 700; margin-top: 4px; }
 
+    /* Resumen por rama en Historial */
+    .branch-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .branch-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .branch-box.gotita { border-top: 3px solid var(--gotita); }
+    .branch-box.huerta { border-top: 3px solid var(--huerta); }
+    .branch-box.planta { border-top: 3px solid var(--planta); }
+    .branch-box.total {
+      border-top: 3px solid var(--text);
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .branch-name { font-size: 0.72rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .branch-pzs { font-size: 1.02rem; font-weight: 800; color: var(--text); }
+    .branch-gan { font-size: 0.82rem; font-weight: 700; color: var(--success); }
+
+    .hist-filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hist-filters .full { grid-column: 1 / -1; }
+
     /* Comparativa semanal por canal */
     .week-list { display: flex; flex-direction: column; gap: 10px; }
     .week-card {
@@ -414,8 +450,58 @@
       <div class="card">
         <div class="card-title">
           <span id="hist-titulo">Registros</span>
-          <button class="btn-sm btn-light" onclick="limpiarFiltroHistorial()">Ver todos</button>
+          <button type="button" class="btn-sm btn-light" onclick="limpiarFiltroHistorial()">Limpiar filtros</button>
         </div>
+
+        <!-- Resumen acumulado por rama + suma total de las 3 ramas -->
+        <div class="branch-summary-grid">
+          <div class="branch-box gotita">
+            <span class="branch-name">La Gotita</span>
+            <span class="branch-pzs" id="hist-gotita-pzs">0 pzs</span>
+            <span class="branch-gan" id="hist-gotita-gan">$0.00</span>
+          </div>
+          <div class="branch-box huerta">
+            <span class="branch-name">La Huerta</span>
+            <span class="branch-pzs" id="hist-huerta-pzs">0 pzs</span>
+            <span class="branch-gan" id="hist-huerta-gan">$0.00</span>
+          </div>
+          <div class="branch-box planta">
+            <span class="branch-name">Planta</span>
+            <span class="branch-pzs" id="hist-planta-pzs">0 pzs</span>
+            <span class="branch-gan" id="hist-planta-gan">$0.00</span>
+          </div>
+          <div class="branch-box total">
+            <span class="branch-name">Total 3 ramas</span>
+            <span class="branch-pzs" id="hist-total-pzs">0 pzs</span>
+            <span class="branch-gan" id="hist-total-gan">$0.00</span>
+          </div>
+        </div>
+
+        <!-- Filtros rápidos y rango personalizado (ej. 21 al 26) -->
+        <div class="hist-filters">
+          <div>
+            <label for="hist-filtro-mes">Mes</label>
+            <input type="month" id="hist-filtro-mes" onchange="onFiltroHistorialChange()">
+          </div>
+          <div>
+            <label for="hist-filtro-canal">Rama</label>
+            <select id="hist-filtro-canal" onchange="renderHistorial()">
+              <option value="Todos">Todas las ramas</option>
+              <option value="La Gotita">La Gotita</option>
+              <option value="La Huerta">La Huerta</option>
+              <option value="Planta">Planta</option>
+            </select>
+          </div>
+          <div>
+            <label for="hist-desde">Desde</label>
+            <input type="date" id="hist-desde" onchange="renderHistorial()">
+          </div>
+          <div>
+            <label for="hist-hasta">Hasta</label>
+            <input type="date" id="hist-hasta" onchange="renderHistorial()">
+          </div>
+        </div>
+
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -485,14 +571,11 @@
     ];
 
     const VENTAS_DICIEMBRE_2026 = [
-      // Corte 1 al 5 de diciembre
       { id: 2026120101, fecha: '2026-12-01', canal: 'La Gotita', cantidad: 134, ganancia: 1742, nota: 'Corte 1 al 5 dic' },
       { id: 2026120102, fecha: '2026-12-01', canal: 'La Huerta', cantidad: 150, ganancia: 1615, nota: 'Corte 1 al 5 dic' },
       { id: 2026120103, fecha: '2026-12-01', canal: 'Planta',    cantidad: 83,  ganancia: 701,  nota: 'Corte 1 al 5 dic' },
-      // Corte 7 al 12 de diciembre
       { id: 2026120701, fecha: '2026-12-07', canal: 'La Gotita', cantidad: 145, ganancia: 1864, nota: 'Corte 7 al 12 dic' },
       { id: 2026120702, fecha: '2026-12-07', canal: 'La Huerta', cantidad: 174, ganancia: 1591, nota: 'Corte 7 al 12 dic' },
-      // Corte 14 al 19 de diciembre
       { id: 2026121401, fecha: '2026-12-14', canal: 'La Gotita', cantidad: 169, ganancia: 2348, nota: 'Corte 14 al 19 dic' },
       { id: 2026121402, fecha: '2026-12-14', canal: 'La Huerta', cantidad: 179, ganancia: 1776, nota: 'Corte 14 al 19 dic' },
       { id: 2026121403, fecha: '2026-12-14', canal: 'Planta',    cantidad: 79,  ganancia: 701,  nota: 'Corte 14 al 19 dic' }
@@ -525,7 +608,10 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabName}`));
       if (tabName === 'meses') renderMeses();
-      if (tabName === 'historial') renderHistorial();
+      if (tabName === 'historial') {
+        document.getElementById('hist-filtro-mes').value = filtroMesHistorial;
+        renderHistorial();
+      }
     }
 
     function startOfWeek(dateStr) {
@@ -579,11 +665,26 @@
 
     function verRegistrosMes(ym) {
       filtroMesHistorial = ym;
+      document.getElementById('hist-desde').value = '';
+      document.getElementById('hist-hasta').value = '';
       setTab('historial');
+    }
+
+    function onFiltroHistorialChange() {
+      filtroMesHistorial = document.getElementById('hist-filtro-mes').value;
+      if (filtroMesHistorial) {
+        document.getElementById('hist-desde').value = '';
+        document.getElementById('hist-hasta').value = '';
+      }
+      renderHistorial();
     }
 
     function limpiarFiltroHistorial() {
       filtroMesHistorial = '';
+      document.getElementById('hist-filtro-mes').value = '';
+      document.getElementById('hist-filtro-canal').value = 'Todos';
+      document.getElementById('hist-desde').value = '';
+      document.getElementById('hist-hasta').value = '';
       renderHistorial();
     }
 
@@ -688,13 +789,58 @@
     function renderHistorial() {
       const tbody = document.getElementById('tbody');
       tbody.innerHTML = '';
-      const lista = filtroMesHistorial
-        ? ventas.filter(v => v.fecha.startsWith(filtroMesHistorial))
-        : ventas;
 
-      document.getElementById('hist-titulo').textContent = filtroMesHistorial
-        ? `Registros · ${filtroMesHistorial}`
-        : 'Registros';
+      const canalSel = document.getElementById('hist-filtro-canal').value;
+      const desde = document.getElementById('hist-desde').value;
+      const hasta = document.getElementById('hist-hasta').value;
+      const mes = filtroMesHistorial || document.getElementById('hist-filtro-mes').value;
+
+      const basePorFecha = ventas.filter(v => {
+        if (desde || hasta) {
+          if (desde && v.fecha < desde) return false;
+          if (hasta && v.fecha > hasta) return false;
+          return true;
+        }
+        if (mes && !v.fecha.startsWith(mes)) return false;
+        return true;
+      });
+
+      const totales = {
+        'La Gotita': { pzs: 0, gan: 0 },
+        'La Huerta': { pzs: 0, gan: 0 },
+        'Planta': { pzs: 0, gan: 0 }
+      };
+
+      basePorFecha.forEach(v => {
+        if (totales[v.canal]) {
+          totales[v.canal].pzs += Number(v.cantidad) || 0;
+          totales[v.canal].gan += Number(v.ganancia) || 0;
+        }
+      });
+
+      const sumPzs = totales['La Gotita'].pzs + totales['La Huerta'].pzs + totales['Planta'].pzs;
+      const sumGan = totales['La Gotita'].gan + totales['La Huerta'].gan + totales['Planta'].gan;
+
+      document.getElementById('hist-gotita-pzs').textContent = `${totales['La Gotita'].pzs} pzs`;
+      document.getElementById('hist-gotita-gan').textContent = `$${totales['La Gotita'].gan.toFixed(2)}`;
+      document.getElementById('hist-huerta-pzs').textContent = `${totales['La Huerta'].pzs} pzs`;
+      document.getElementById('hist-huerta-gan').textContent = `$${totales['La Huerta'].gan.toFixed(2)}`;
+      document.getElementById('hist-planta-pzs').textContent = `${totales['Planta'].pzs} pzs`;
+      document.getElementById('hist-planta-gan').textContent = `$${totales['Planta'].gan.toFixed(2)}`;
+      document.getElementById('hist-total-pzs').textContent = `${sumPzs} pzs`;
+      document.getElementById('hist-total-gan').textContent = `$${sumGan.toFixed(2)}`;
+
+      let titulo = 'Registros';
+      if (desde || hasta) {
+        titulo = `Corte ${desde || 'inicio'} → ${hasta || 'fin'}`;
+      } else if (mes) {
+        titulo = `Registros · ${mes}`;
+      }
+      document.getElementById('hist-titulo').textContent = titulo;
+
+      const lista = canalSel === 'Todos'
+        ? basePorFecha
+        : basePorFecha.filter(v => v.canal === canalSel);
 
       lista.forEach(v => {
         const ganVal = Number(v.ganancia) || 0;
@@ -867,3 +1013,4 @@
     render();
   </script>
 </body>
+</html>
